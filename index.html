@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>占星術 誕生日 ホロスコープ 娯楽</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-indigo-950 text-gray-100 min-h-screen flex flex-col items-center py-6 px-4">
+<h1 class="text-2xl font-bold mb-1 text-purple-300">占星術 ホロスコープ 娯楽</h1>
+<p class="text-xs text-yellow-400 mb-1">⚠ 本アプリは娯楽用途のみです。科学的根拠はなく、実際の意思決定に使用しないでください。</p>
+
+<div class="bg-indigo-900 rounded-xl p-5 w-full max-w-md mb-4">
+  <label for="birthdate" class="block text-sm font-semibold mb-2 text-purple-200">誕生日を入力</label>
+  <input type="date" id="birthdate" class="w-full bg-indigo-800 border border-indigo-600 rounded px-3 py-2 text-white mb-3" aria-label="誕生日">
+  <button id="btnRead" class="w-full py-2 bg-purple-600 hover:bg-purple-500 rounded font-semibold">ホロスコープを読む</button>
+</div>
+
+<div id="result" class="hidden w-full max-w-md">
+  <div class="bg-indigo-900 rounded-xl p-5 mb-4">
+    <div class="flex items-center gap-3 mb-3">
+      <span id="signSymbol" class="text-5xl" aria-hidden="true"></span>
+      <div>
+        <div id="signName" class="text-xl font-bold text-purple-300"></div>
+        <div id="signDate" class="text-xs text-gray-400"></div>
+      </div>
+    </div>
+    <p id="signDesc" class="text-sm text-gray-200 mb-3 leading-relaxed"></p>
+    <div class="flex gap-3 flex-wrap">
+      <div class="bg-indigo-800 rounded p-2 text-sm flex-1 min-w-[120px]">
+        <div class="text-xs text-gray-400 mb-1">今日のラッキーカラー</div>
+        <div id="luckyColor" class="font-semibold flex items-center gap-2">
+          <span id="colorSwatch" class="w-5 h-5 rounded-full inline-block border border-white/30"></span>
+          <span id="colorName"></span>
+        </div>
+      </div>
+      <div class="bg-indigo-800 rounded p-2 text-sm flex-1 min-w-[120px]">
+        <div class="text-xs text-gray-400 mb-1">今月のメッセージ</div>
+        <div id="monthMsg" class="font-semibold text-xs"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bg-indigo-900 rounded-xl p-4 mb-4">
+    <h2 class="text-sm font-semibold text-purple-300 mb-3">12星座 相性マトリクス</h2>
+    <div id="compatMatrix" class="overflow-x-auto"></div>
+    <div class="flex gap-3 mt-2 text-xs text-gray-400 flex-wrap">
+      <span><span class="text-green-400">◎</span> 大吉</span>
+      <span><span class="text-blue-400">○</span> 吉</span>
+      <span><span class="text-yellow-400">△</span> 普通</span>
+      <span><span class="text-red-400">▲</span> 注意</span>
+    </div>
+  </div>
+
+  <div class="bg-indigo-900 rounded-xl p-4 mb-4">
+    <h2 class="text-sm font-semibold text-purple-300 mb-2">過去の結果</h2>
+    <div id="history" class="text-xs text-gray-300 space-y-1"></div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'app-factory-astrology-birth-chart-fun-v1';
+
+const SIGNS = [
+  { name:'牡羊座', symbol:'♈', start:[3,21], end:[4,19], element:'火', desc_variants:[
+    '大胆で行動力があり、物事を一気に推し進める力を持ちます。直感で動くことが多く、スピードとエネルギーが特徴です。',
+    '情熱的なリーダー気質。周囲を引っ張っていく推進力と、挑戦することへの恐れなさが際立ちます。',
+    '新しいことへの好奇心旺盛。失敗を恐れずに突き進む姿は周囲に勇気を与えます。',
+    '自己主張が明確で、誰よりも早く目標に向かう意志の強さを持っています。',
+    '独立心旺盛で、自分のペースを大切にします。競争心が高く、常にトップを目指します。',
+    '瞬発力と直感力に優れています。閃きをすぐに行動に移す能力が秀でています。',
+    '明るくオープンな性格で、初対面でも打ち解けやすい雰囲気があります。',
+    '正直で率直、思ったことをすぐ口にする素直さが魅力です。',
+    '高いエネルギーを持ち、どんな困難も正面突破しようとする勇敢さがあります。',
+    '開拓者精神にあふれ、前例のない道を切り開くことに喜びを感じます。',
+  ]},
+  { name:'牡牛座', symbol:'♉', start:[4,20], end:[5,20], element:'地', desc_variants:[
+    '忍耐強く着実に物事を積み上げる才能があります。美的センスと安定感を兼ね備えた信頼できる人物です。',
+    '五感が鋭く、美しいものや美味しいものへの感度が高い。安心感を大切にする安定志向の持ち主です。',
+    '堅実で粘り強く、一度決めたことをやり遂げる意志力があります。物質的な豊かさも大切にします。',
+    '穏やかな外見の中に確固たる意志を秘めています。じっくり考えてから動くタイプです。',
+    '変化より安定を好み、慣れ親しんだ環境で本領発揮できます。信頼と誠実さを重んじます。',
+    '芸術的センスに優れ、音楽・料理・工芸など、手で作り出すことに喜びを感じます。',
+    '感覚的な満足を大切にし、自分のペースを守りながら着実に前進します。',
+    '経済観念がしっかりしており、長期的な視点でコツコツと積み上げていきます。',
+    '友人への誠実さと忠実さが際立ちます。一度心を開いた人とは長く深い関係を築きます。',
+    '自然や生き物との親和性が高く、地に足のついた生き方を好みます。',
+  ]},
+  { name:'双子座', symbol:'♊', start:[5,21], end:[6,20], element:'風', desc_variants:[
+    '好奇心旺盛で多彩な才能を持ちます。コミュニケーション能力が高く、さまざまな分野に興味を持ちます。',
+    '頭の回転が速く、会話の達人。複数のことを同時にこなすマルチタスク能力に長けています。',
+    '情報収集と共有が得意。最新トレンドをいち早くキャッチして周囲に伝えるのが得意です。',
+    '変化を楽しみ、同じ日常を繰り返すことよりも新鮮な刺激を好みます。',
+    '言葉の力を持ち、書くことや話すことで自分を表現するのが得意な知性派です。',
+    '軽やかで遊び心があり、ユーモアで場の空気を明るくする才能があります。',
+    '社交的で人脈が広く、様々なコミュニティに顔を持つ縦横無尽なネットワーカーです。',
+    '機転が利き、臨機応変に対応できる柔軟な思考力が持ち味です。',
+    '二面性を持つとも言われますが、それは状況に応じた適応力の高さの表れでもあります。',
+    '知的好奇心が強く、学ぶことへの喜びを生涯持ち続けます。',
+  ]},
+  { name:'蟹座', symbol:'♋', start:[6,21], end:[7,22], element:'水', desc_variants:[
+    '感受性が豊かで思いやり深い。家族や大切な人を守るための強さを秘めています。',
+    '直感と感情に従って生きるタイプ。他者の感情を敏感に察知するエンパシーの高さが際立ちます。',
+    '家庭的で温かく、居心地のいい空間を作ることが得意です。人を包み込む包容力があります。',
+    '記憶力が良く、過去の思い出を大切にする懐古的な一面があります。',
+    '守護本能が強く、愛する人や信じるものへの献身は並外れています。',
+    '創造力と想像力に富み、芸術や料理など感性を活かした分野で輝きます。',
+    '傷つきやすい繊細さを持ちながらも、底にある粘り強さで乗り越えていきます。',
+    '月の満ち欠けのように感情は波があるが、それが深い洞察力を生んでいます。',
+    '本当に信頼できる人には心を全開に。その誠実さは人を惹きつけます。',
+    '内省的で、自分の内面と向き合うことで精神的な成長を遂げます。',
+  ]},
+  { name:'獅子座', symbol:'♌', start:[7,23], end:[8,22], element:'火', desc_variants:[
+    '堂々とした存在感と輝くカリスマを持ちます。人々を明るく照らすリーダー的な存在です。',
+    '舞台の中心が似合う華やかさと、人を楽しませる才能を持つエンターテイナーです。',
+    '誇り高く、高い理想を持ちながらも寛大で心の広い人柄が周囲を魅了します。',
+    '創造力旺盛で、自分だけの独自スタイルを確立する表現者としての一面があります。',
+    'ドラマチックな演出が好きで、人生を豊かに彩る才能があります。',
+    '自信と情熱を持って目標に向かい、周囲にも良い影響を与えていきます。',
+    '友人への忠義心が厚く、一度認めた人へのサポートは惜しみません。',
+    '承認欲求があることも事実ですが、それが高い目標を目指す原動力になっています。',
+    '子どものような純粋さと遊び心を大人になっても持ち続ける貴重な存在です。',
+    '高いセルフブランディング力を持ち、自分の魅力を最大限に引き出す術を知っています。',
+  ]},
+  { name:'乙女座', symbol:'♍', start:[8,23], end:[9,22], element:'地', desc_variants:[
+    '分析力と細部への注意力が卓越しています。物事を論理的に整理して改善する能力があります。',
+    '完璧主義な面があり、高い水準を保ちながら着実に成果を上げていきます。',
+    '実用的で機能美を大切にする美意識があります。無駄を省いたシンプルさが好みです。',
+    '奉仕の精神が強く、誰かの役に立つことに喜びを見出す献身的な性格です。',
+    '健康や環境への意識が高く、日常生活を丁寧に整えることを大切にしています。',
+    '知識欲が旺盛で、自分の専門分野を深く掘り下げることに情熱を注ぎます。',
+    '謙虚で控えめですが、内に秘めた能力は高く、いざという時に実力を発揮します。',
+    '読書や学習が好きで、知識をコツコツ積み上げることを楽しめます。',
+    '観察眼が鋭く、他者が見落とす細かなサインを拾い上げる洞察力があります。',
+    '批判的思考ができるため、問題点をいち早く発見して改善策を提示できます。',
+  ]},
+  { name:'天秤座', symbol:'♎', start:[9,23], end:[10,22], element:'風', desc_variants:[
+    '公平さと美的センスを兼ね備えた調和の人。人間関係を円滑にする外交力があります。',
+    '優雅さとバランス感覚に優れ、芸術や美しいものへの洗練された感性が際立ちます。',
+    '物事を多角的に考え、慎重に判断するため信頼できる相談役となります。',
+    '平和主義で対立を避け、お互いが納得できる落としどころを探すのが得意です。',
+    '社交性が高く、どんな場でも自然に溶け込める柔軟なコミュニケーション能力があります。',
+    '美学を持ち、生活の中にも芸術的な工夫を取り入れることを楽しんでいます。',
+    'パートナーシップを大切にし、共に成長し高め合える関係性を追求します。',
+    '優柔不断と言われることもありますが、それは全ての可能性を吟味する丁寧さの表れです。',
+    '正義感があり、不公平なことに対してはしっかりと声を上げる勇気があります。',
+    '知的な会話を楽しみ、様々な視点から物事を考察することに喜びを感じます。',
+  ]},
+  { name:'蠍座', symbol:'♏', start:[10,23], end:[11,21], element:'水', desc_variants:[
+    '深い洞察力と強い意志を持ちます。物事の本質を見抜く鋭さと、変革を恐れない力があります。',
+    '感情の深さと情熱の強さは並外れています。表面には出さずとも、内に秘めた炎が燃えています。',
+    '秘密主義な一面がありますが、信頼できる人にはどこまでも深く関わる忠誠心があります。',
+    '直感力と第六感が鋭く、言葉にならないものを感じ取る霊的な感受性があります。',
+    '困難に直面しても粘り強く乗り越える再生力。フェニックスのような変容の力を持ちます。',
+    '探究心が深く、物事の表面に満足せず根本まで掘り下げずにはいられない性質があります。',
+    '嘘や偽りを見抜く力があり、本物だけを見極める目を持っています。',
+    'オールオアナッシングの傾向がありますが、それが強烈な集中力と達成力を生みます。',
+    '感情は激しくも豊かで、芸術や音楽などの表現活動で昇華することが多いです。',
+    '変革のエネルギーを持ち、古いものを壊して新しいものを生み出す力があります。',
+  ]},
+  { name:'射手座', symbol:'♐', start:[11,22], end:[12,21], element:'火', desc_variants:[
+    '自由と冒険を愛する楽観主義者。広い視野で世界を捉え、常に新しい地平を目指します。',
+    '哲学的な思考と旺盛な探求心で、知識と経験の幅を広げ続ける生涯学習者です。',
+    '率直でユーモアがあり、人々に笑いと希望を届けるポジティブな存在です。',
+    '型にはまることを嫌い、自分のスタイルで生きることに誇りを持っています。',
+    '旅や異文化との交流に喜びを見出し、多様な価値観を吸収しながら成長します。',
+    '夢と理想が大きく、それを実現するために行動し続ける実現力があります。',
+    '真実を追求する正直さは時に直截すぎますが、その誠実さが信頼を生みます。',
+    '束縛を嫌い、常に自由な発想と行動の余地を確保したいと考えます。',
+    '運と縁を引き寄せる楽天的なオーラがあり、幸運体質と感じる人が多いです。',
+    '大きなビジョンを描き、細部より全体像を大切にする戦略的な思考があります。',
+  ]},
+  { name:'山羊座', symbol:'♑', start:[12,22], end:[1,19], element:'地', desc_variants:[
+    '責任感が強く、高い目標に向けて着実に登り続ける忍耐力と自律心の持ち主です。',
+    '現実的で実用的、長期的な視点で物事を計画し確実に実行する能力があります。',
+    '伝統と権威を重んじながらも、実力で道を切り開くプロフェッショナルな意識があります。',
+    '時間の使い方が上手く、効率よく成果を上げるタイムマネジメント能力があります。',
+    '控えめに見えますが、内に秘めた野心と達成意欲は誰にも負けません。',
+    '真面目で誠実、約束を守ることを何よりも大切にする信頼の人です。',
+    '若い頃は苦労が多くても、時間とともに花開く大器晩成型の星回りです。',
+    '組織の中で着実にキャリアを積み、重要なポジションに就く力を持っています。',
+    '自己規律が高く、誘惑に流されずに長期目標を達成する意志力があります。',
+    '経験と知恵を積み重ね、年齢を重ねるほどに輝きを増す品格があります。',
+  ]},
+  { name:'水瓶座', symbol:'♒', start:[1,20], end:[2,18], element:'風', desc_variants:[
+    '独創性と革新性で時代の先を行く思考の持ち主。自由と平等を信じるヴィジョナリーです。',
+    '個性的で独自の世界観を持ち、周囲に流されずに自分の信念を貫く強さがあります。',
+    '人道主義的で、社会全体の幸福を考える広い視野と理想主義的な精神があります。',
+    '未来志向で、テクノロジーや最先端の知識への関心が高い革命家精神があります。',
+    '友人を大切にし、様々なバックグラウンドを持つ人々との交流を楽しみます。',
+    '枠にはまることを嫌い、既存のルールより自分の合理的判断を優先することがあります。',
+    '客観的で分析的、感情より論理を重視するクールな知性派の一面があります。',
+    '集団より個人の権利を重んじながらも、コミュニティの一員として貢献する矛盾を内包します。',
+    '突然のひらめきや天才的なアイデアが降ってくる直感力を持ちます。',
+    '平等主義で差別のない世界を目指し、社会変革に貢献したいという意識があります。',
+  ]},
+  { name:'魚座', symbol:'♓', start:[2,19], end:[3,20], element:'水', desc_variants:[
+    '夢見がちで神秘的な感受性を持ちます。現実と幻想の境界を自在に行き来する詩人の魂があります。',
+    '共感力が高く、他者の痛みや喜びを自分のことのように感じる深い慈悲心があります。',
+    '創造力と芸術的感性に恵まれ、音楽・絵画・文学などで才能を開花させます。',
+    '直感力と霊感が鋭く、論理を超えたところで真実を感じ取ることができます。',
+    '境界線が曖昧で周囲に溶け込みやすい反面、自分を見失わないための内省が大切です。',
+    '無条件の愛と赦しの心を持ち、傷ついた人を癒す力があります。',
+    '現実逃避したくなる瞬間もありますが、その豊かな内面世界が創造の源泉です。',
+    '過去・現在・未来を超えた時間感覚を持ち、普通の人が見えないものを感じます。',
+    '献身的で自己犠牲をいとわない反面、自分自身も大切にするバランスが鍵です。',
+    '宇宙とつながる神秘的な感覚を持ち、目に見えないものへの敬意を大切にします。',
+  ]},
+];
+
+const LUCKY_COLORS_BY_DAY = [
+  { name:'パールホワイト', hex:'#f0f0f0' }, // Sun
+  { name:'シルバーグレー', hex:'#9ca3af' }, // Mon
+  { name:'クリムゾン', hex:'#dc2626' },     // Tue
+  { name:'エメラルド', hex:'#10b981' },     // Wed
+  { name:'ロイヤルブルー', hex:'#2563eb' }, // Thu
+  { name:'ゴールド', hex:'#f59e0b' },       // Fri
+  { name:'インディゴ', hex:'#4f46e5' },     // Sat
+];
+
+const MONTH_MSGS = [
+  '新しい出会いに心を開きましょう。',
+  '内省と休息が創造の種となります。',
+  '行動と計画のバランスを大切に。',
+  '感謝の言葉が良いエネルギーを呼びます。',
+  '小さな挑戦が大きな変化の始まりです。',
+  '信頼できる人との時間を優先して。',
+  '直感を信じて一歩踏み出す時です。',
+  '過去を手放し、今この瞬間に集中を。',
+  '学びへの投資が未来に実を結びます。',
+  '自分へのご褒美を忘れずに。',
+  '周囲への親切が巡り巡って返ってきます。',
+  '年の締めくくりに感謝と展望を。',
+];
+
+// Compatibility matrix
+const COMPAT = [
+  ['◎','▲','○','▲','◎','△','▲','○','◎','△','○','△'],
+  ['▲','◎','△','◎','▲','◎','△','◎','▲','◎','△','○'],
+  ['○','△','◎','△','○','◎','◎','△','○','△','◎','▲'],
+  ['▲','◎','△','◎','▲','○','△','◎','▲','◎','△','◎'],
+  ['◎','▲','○','▲','◎','△','▲','○','◎','△','○','△'],
+  ['△','◎','◎','○','△','◎','◎','△','△','◎','▲','○'],
+  ['▲','△','◎','△','▲','◎','◎','△','▲','△','◎','○'],
+  ['○','◎','△','◎','○','△','△','◎','○','◎','△','○'],
+  ['◎','▲','○','▲','◎','△','▲','○','◎','△','○','△'],
+  ['△','◎','△','◎','△','◎','△','◎','△','◎','△','○'],
+  ['○','△','◎','△','○','▲','◎','△','○','△','◎','▲'],
+  ['△','○','▲','◎','△','○','○','○','△','○','▲','◎'],
+];
+
+function getSign(month, day) {
+  for (const s of SIGNS) {
+    const [sm, sd] = s.start, [em, ed] = s.end;
+    if (sm <= em) {
+      if ((month === sm && day >= sd) || (month === em && day <= ed) || (month > sm && month < em)) return s;
+    } else {
+      // Wraps year (Capricorn)
+      if ((month === sm && day >= sd) || (month > sm) || (month < em) || (month === em && day <= ed)) return s;
+    }
+  }
+  return SIGNS[0];
+}
+
+function getCompatColor(c) {
+  return c==='◎'?'text-green-400':c==='○'?'text-blue-400':c==='△'?'text-yellow-400':'text-red-400';
+}
+
+let savedHistory = [];
+function loadData() {
+  try { const d = JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}'); savedHistory = d.history||[]; } catch(e){ savedHistory=[]; }
+}
+function saveData() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({history: savedHistory}));
+}
+const STORAGE_KEY = 'app-factory-astrology-birth-chart-fun-v1';
+
+document.getElementById('btnRead').addEventListener('click', () => {
+  const val = document.getElementById('birthdate').value;
+  if (!val) { alert('誕生日を入力してください'); return; }
+  const d = new Date(val);
+  const month = d.getMonth()+1, day = d.getDate();
+  const sign = getSign(month, day);
+  const desc = sign.desc_variants[Math.floor(Math.random()*10)];
+  const today = new Date();
+  const dayOfWeek = today.getDay();
+  const lc = LUCKY_COLORS_BY_DAY[dayOfWeek];
+  const monthMsg = MONTH_MSGS[today.getMonth()];
+  const signIdx = SIGNS.indexOf(sign);
+
+  document.getElementById('signSymbol').textContent = sign.symbol;
+  document.getElementById('signName').textContent = sign.name + `（${sign.element}のサイン）`;
+  document.getElementById('signDate').textContent = `${sign.start[0]}/${sign.start[1]}〜${sign.end[0]}/${sign.end[1]}`;
+  document.getElementById('signDesc').textContent = desc;
+  document.getElementById('colorSwatch').style.background = lc.hex;
+  document.getElementById('colorName').textContent = lc.name;
+  document.getElementById('monthMsg').textContent = monthMsg;
+
+  // Compat matrix (top 6 + self)
+  const mtxHTML = `<table class="text-xs border-collapse w-full">
+    <thead><tr><th class="p-1 bg-indigo-800">星座</th><th class="p-1 bg-indigo-800">相性</th><th class="p-1 bg-indigo-800">星座</th><th class="p-1 bg-indigo-800">相性</th></tr></thead>
+    <tbody>${SIGNS.map((s,i) => i%2===0?`<tr><td class="px-1 py-0.5">${s.symbol}${s.name}</td><td class="px-1 py-0.5 ${getCompatColor(COMPAT[signIdx][i])} text-center font-bold">${COMPAT[signIdx][i]}</td>`:
+      `<td class="px-1 py-0.5">${s.symbol}${s.name}</td><td class="px-1 py-0.5 ${getCompatColor(COMPAT[signIdx][i])} text-center font-bold">${COMPAT[signIdx][i]}</td></tr>`).join('')}</tbody>
+  </table>`;
+  document.getElementById('compatMatrix').innerHTML = mtxHTML;
+
+  savedHistory.unshift({ sign: sign.name, symbol: sign.symbol, birth: val, date: today.toLocaleDateString('ja-JP') });
+  if (savedHistory.length > 5) savedHistory = savedHistory.slice(0,5);
+  saveData();
+  renderHistory();
+
+  document.getElementById('result').classList.remove('hidden');
+});
+
+function renderHistory() {
+  document.getElementById('history').innerHTML = savedHistory.map(h =>
+    `<div class="flex gap-2 items-center">${h.symbol} <span class="text-purple-300">${h.sign}</span> <span class="text-gray-400">${h.birth}</span> <span class="text-gray-500 text-xs">${h.date}</span></div>`
+  ).join('');
+}
+
+loadData();
+renderHistory();
+</script>
+</body>
+</html>
